@@ -1,0 +1,12 @@
+node_modules/
+dist/
+__pycache__/
+.DS_Store
+.news-cache.json
+*.log
+.env*
+
+# 体积大，留在本机：视频可用 tools/film.mjs 重新导出，原图和原始录音只在重做素材时用到
+public/film/
+art-raw/
+tools/voice-raw/
