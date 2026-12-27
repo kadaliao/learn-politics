@@ -36,7 +36,7 @@ https://kadaliao.github.io/learn-politics/
 时事会过期。每月一号，`.github/workflows/monthly.yml` 会跑一遍 `tools/facts.mjs --links`，把该回头看的条目和打不开的来源列成一个 issue。照着做：
 
 1. 本机先跑 `node tools/facts.mjs --links`，看三张单子：写的时候还没发生、现在已经到日子的；来源失效的；来源拦截自动访问、要手工点开的。
-2. 改 `src/content/events.json`（每件大事，至少两个来源）和 `src/content/changes2026.json`（各国变化，至少一个来源）。新的放最前面，旧的别删。只写核对过的事实，各方说法写明是谁说的。
+2. 改 `src/content/events.json`（每件大事，至少两个来源）和 `src/content/changes2026.json`（各国变化，至少一个来源）。大事从新到旧，新的放最前面；各国变化从旧到新，新的加在最后。旧的都别删。只写核对过的事实，各方说法写明是谁说的。
 3. 把 `src/content/asof.json` 里的日期改成今天。页面上“资料截至”的日期都从这里来，标题里的年份由数据自己算。
 4. 再跑一次 `node tools/facts.mjs`，没有“格式有问题”再提交。推到 `main` 就上线。
 
