@@ -5,6 +5,7 @@ import { useStore, useRoute, get, set, litSet, due, light } from './store.ts'
 import { CONCEPTS, concept } from '../content/concepts.ts'
 import { districtCol } from '../content/web.ts'
 import { ROUTE } from '../content/route.ts'
+import { span } from '../content/asof.ts'
 import { EVENTS, Quiz } from './Card.tsx'
 import { tick, yes } from './sound.ts'
 const G = '#1c4a3b'
@@ -25,10 +26,10 @@ export function Speak() {
     {say || ev ? <Practice key={r[2]} id={say ? say.id : ev!.id} ask={say ? `没学过政治的朋友问你：${say.zh}是什么？` : `饭桌上有人问：“${ev!.title}”，这事怎么看？`} ref3={say ? [['先给一个画面', say.say], ['再说一个道理', say.one], ['别踩这个坑', say.trap]] : [['先说发生了什么', ev!.what], ['再说背后的道理', ev!.lens], ['留一句各方的说法', ev!.sides[0]]]} next={three.find(x => x !== say?.id) ?? 'power'} />
       : rev ? <Review ids={d} />
       : <><h1>{n ? `${n.toLocaleString()} 人` : '还没有人听'}</h1><p className="lead">{!n ? '你站在一万人中间，他们都背对着你。点亮一个概念，就有一百个人转过身来。' : n < 3000 ? '转过身来听你讲了。你已经是一个“人”。' : n < 10000 ? '转过身来听你讲了。有人开始跟着你，成了“从”。' : '全都转过来了。这就是“众”。'}</p>
-        <div className="acts">{!!d.length && <a className="btn" href="#/speak/review">复习 {d.length} 个</a>}{day && <a className={'btn' + (d.length ? ' ghost' : '')} href={day.go && !day.c.some(c => s.lit[c]) ? day.go[1] : '#/web/' + day.c.find(c => !s.lit[c])}>第 {step + 1} 天：{day.t}</a>}</div>
+        <div className="acts">{!!d.length && <a className="btn" href="#/speak/review">复习 {d.length} 个</a>}{day && <a className={'btn' + (d.length ? ' ghost' : '')} href={day.go && !day.c.some(c => s.lit[c]) ? day.go[0][1] : '#/web/' + day.c.find(c => !s.lit[c])}>第 {step + 1} 天：{day.t}</a>}</div>
         <h2>今天能讲给别人听的三句</h2><ul className="says">{three.map(k => <li key={k}><a href={'#/speak/say/' + k}><q>{concept(k)!.say}</q><span>{concept(k)!.zh}{s.said[k] ? `，讲过 ${s.said[k]} 次` : '，练一遍'}</span></a></li>)}</ul>
-        <h2>二十一天</h2><ol className="route">{ROUTE.map((x, i) => { const k = x.c.filter(c => s.lit[c]).length; return <li key={i} className={k === x.c.length ? 'done' : i === step ? 'cur' : ''}><span className="d">{i + 1}</span><div><b>{x.t}</b><p>{x.go && <a className="txt" href={x.go[1]}>{x.go[0]}</a>}{x.c.map(c => <a key={c} className={s.lit[c] ? 'lit' : ''} href={'#/web/' + c}>{concept(c)!.zh}</a>)}</p></div></li> })}</ol>
-        <h2>讲一件 2026 年的事</h2><ul className="evs">{EVENTS.slice(0, 5).map(e => <li key={e.id}><a href={'#/speak/ev/' + e.id}><b>{e.title}</b><span>{s.said[e.id] ? `讲过 ${s.said[e.id]} 次` : '用一分钟讲清楚'}</span></a></li>)}</ul>
+        <h2>二十一天</h2><ol className="route">{ROUTE.map((x, i) => { const k = x.c.filter(c => s.lit[c]).length; return <li key={i} className={k === x.c.length ? 'done' : i === step ? 'cur' : ''}><span className="d">{i + 1}</span><div><b>{x.t}</b><p>{x.go?.map(g => <a key={g[1]} className="txt" href={g[1]}>{g[0]}</a>)}{x.c.map(c => <a key={c} className={s.lit[c] ? 'lit' : ''} href={'#/web/' + c}>{concept(c)!.zh}</a>)}</p></div></li> })}</ol>
+        <h2>讲一件 {span(EVENTS.slice(0, 5))} 年的事</h2><ul className="evs">{EVENTS.slice(0, 5).map(e => <li key={e.id}><a href={'#/speak/ev/' + e.id}><b>{e.title}</b><span>{s.said[e.id] ? `讲过 ${s.said[e.id]} 次` : '用一分钟讲清楚'}</span></a></li>)}</ul>
         <p className="small">进度存在这台电脑的浏览器里，没有上传到任何地方。{wipe ? <>确定全部清空？<button className="txt" onClick={() => { set({ lit: {}, seen: [], films: {}, done: {}, said: {}, start: 0 }); W(false) }}>清空</button>　<button className="txt" onClick={() => W(false)}>留着</button></> : <button className="txt" onClick={() => W(true)}>清空进度</button>}　<a className="txt" href="#/credits">数据和素材的来源</a></p></>}
   </section></main>
 }

@@ -13,7 +13,7 @@ export async function boot(host: HTMLElement, o: { dpr?: number; preserve?: bool
 export function paper(g: string) {
   const h = hex(g), dark = lumOf(h) < 0.42, s = document.documentElement.style, fg = dark ? '#f3ecdc' : '#17181c'
   s.setProperty('--g', h); s.setProperty('--f', fg); s.setProperty('--fd', mixc(h, fg, dark ? .72 : .76)); s.setProperty('--line', mixc(h, fg, .28)); s.setProperty('--wash', mixc(h, fg, .09)); s.setProperty('--deep', mixc(h, '#000000', dark ? .25 : .1))
-  const redish = ['#d3301f', '#c4581c', '#4b2140'].includes(h); s.setProperty('--hot', redish ? '#f0b21b' : dark ? '#ff6a4d' : '#b3210f'); document.documentElement.dataset.tone = dark ? 'dark' : 'light'
+  const redish = ['#d3301f', '#c4581c', '#4b2140'].includes(h); s.setProperty('--hot', redish ? '#f0b21b' : dark ? '#ff6a4d' : '#b3210f'); document.documentElement.dataset.tone = dark ? 'dark' : 'light'; document.querySelector('meta[name=theme-color]')?.setAttribute('content', h)
 }
 export interface Show { dur?: number; dye?: [number, number]; cam?: Cam | null; shift?: 'right' | 'left' | 'wide' | 'none' | 'low'; you?: boolean; drift?: number; labels?: boolean; links?: boolean; cut?: boolean; force?: boolean }
 /** 让一万人走到新的站位 */

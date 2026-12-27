@@ -29,7 +29,7 @@ export class Form {
   pos = new Float32Array(N * 4); col = new Float32Array(N * 3); scale = new Float32Array(N).fill(1); act = new Uint8Array(N); group = new Uint8Array(N)
   groups: string[] = []; labels: Label[] = []; links: Link[] = []; paints: Paint[] = []
   solid: Solid = { pos: [], nor: [], col: [] }
-  you = -1; hasHeight = false; r: () => number
+  /** 同一个 keep 的队形之间切换时，建筑不重新升降，人原地变 */ keep = ''; you = -1; hasHeight = false; r: () => number
   constructor(public id: string, public ground: string, public cam: Cam = {}, public mono = 0, seed = 7) { this.r = rng(seed) }
 
   gid(id: string) { let i = this.groups.indexOf(id); if (i < 0) { i = this.groups.length; this.groups.push(id) } return Math.min(i, 31) }

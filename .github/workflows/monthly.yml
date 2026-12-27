@@ -1,0 +1,31 @@
+name: 每月核对大事记
+
+# 每月一号跑一遍 tools/facts.mjs：哪些“定于某天”已经到了、哪些来源打不开了。有要改的就开一个 issue
+on:
+  schedule:
+    - cron: '23 1 1 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  facts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: 核对
+        run: |
+          node tools/facts.mjs --links > report.md || true
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+      - name: 开 issue
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          printf '\n怎么更新，见 README 的“每月更新”一节。\n' >> report.md
+          gh issue create -R "$GITHUB_REPOSITORY" --title "每月更新：$(date +%Y-%m)" --body-file report.md

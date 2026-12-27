@@ -30,7 +30,7 @@ export class Stage {
   mode: 'live' | 'cine' = 'live'
   hi: Float32Array = new Float32Array(32); private hiGoal = new Float32Array(32)
   /** 链接与标签的显示时间（相对 now）；live 模式下 auto 自动逐条出现 */
-  linkAt = new Map<string, [number, number]>(); labelAt = new Map<string, [number, number]>(); auto = true; labelsOn = true; linksOn = true
+  linkAt = new Map<string, [number, number]>(); labelAt = new Map<string, [number, number]>(); auto = true; labelsOn = true; linksOn = true; /** 画面比 3:2 窄时，镜头往后退多少 */ fitK = 1.05
   onPick?: (i: number, x: number, z: number, sx: number, sy: number) => void; onHover?: (i: number, sx: number, sy: number) => void; onFrame?: (dt: number) => void; onMove?: (v: number) => void
   youLabel = false; interactive = true; userTouched = 0
   overlay: HTMLDivElement
@@ -60,7 +60,7 @@ export class Stage {
     mk('iFrom', 4); mk('iTo', 4); mk('iTime', 4); mk('iColA', 3); mk('iColB', 3); mk('iMeta', 4); mk('iGroup', 1)
     this.geo.instanceCount = this.sgeo.instanceCount = N
     const v3 = () => ({ value: new THREE.Vector3() })
-    this.U = { uT: { value: 0 }, uSink: { value: 0 }, uRise: { value: 1 }, uClock: { value: 0 }, uMouse: { value: new THREE.Vector4(0, 0, 0, 7) }, uWave: { value: new THREE.Vector4() }, uHi: { value: this.hi }, uScale: { value: 1 },
+    this.U = { uT: { value: 0 }, uSink: { value: 0 }, uRise: { value: 1 }, uKeep: { value: 0 }, uClock: { value: 0 }, uMouse: { value: new THREE.Vector4(0, 0, 0, 7) }, uWave: { value: new THREE.Vector4() }, uHi: { value: this.hi }, uScale: { value: 1 },
       uGroundNow: v3(), uYouCol: { value: new THREE.Vector3(...rgb('red')) }, uYouIdx: { value: 0 }, uMono: { value: 0 }, uSun: { value: new THREE.Vector2(1.15, 0.42) }, uShade: { value: new THREE.Vector3(0.56, 0.54, 0.6) },
       uGA: v3(), uGB: v3(), uDye: { value: new THREE.Vector4() }, uDecA: { value: null }, uDecB: { value: null }, uDecOn: { value: new THREE.Vector2() }, uDecSize: { value: WORLD }, uCam: v3(), uFocus: v3(), uDist: { value: 100 } }
     const raw = (vs: string, fs: string, extra: Partial<THREE.ShaderMaterialParameters> = {}, u: Record<string, THREE.IUniform> = {}) => new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: vs, fragmentShader: fs, uniforms: { ...this.U, ...u }, ...extra })
@@ -98,7 +98,7 @@ export class Stage {
     const s: State = { pos: new Float32Array(N * 4), scale: new Float32Array(N), act: new Uint8Array(N), col: new Float32Array(N * 3), you: Math.max(0, f.you), form: f }
     for (let i = 0; i < N; i++) {
       const j = i * 4, t = clamp((T - I[j]) / I[j + 1]), e = t * t * (3 - 2 * t), dx = B[j] - F[j], dz = B[j + 2] - F[j + 2], d = Math.hypot(dx, dz) || 1, c = Math.sin(Math.PI * e) * I[j + 2]
-      s.pos[j] = F[j] + dx * e - dz / d * c; s.pos[j + 1] = this.recolored ? F[j + 1] : F[j + 1] * (1 - sink) + B[j + 1] * rise; s.pos[j + 2] = F[j + 2] + dz * e + dx / d * c; s.pos[j + 3] = t > 0.5 ? B[j + 3] : F[j + 3]
+      s.pos[j] = F[j] + dx * e - dz / d * c; s.pos[j + 1] = this.recolored ? F[j + 1] + (B[j + 1] - F[j + 1]) * e : F[j + 1] * (1 - sink) + B[j + 1] * rise; s.pos[j + 2] = F[j + 2] + dz * e + dx / d * c; s.pos[j + 3] = t > 0.5 ? B[j + 3] : F[j + 3]
       s.scale[i] = M[j] + (M[j + 1] - M[j]) * smooth(0.3, 1, t); s.act[i] = t > 0.86 ? M[j + 3] : M[j + 2]
       const k = smooth(0.15, 0.9, t), q = i * 3; for (let a = 0; a < 3; a++) s.col[q + a] = CA[q + a] + (CB[q + a] - CA[q + a]) * k
     }
@@ -110,7 +110,7 @@ export class Stage {
     if (o.cam !== null) this.look(o.cam ?? form.cam, first || o.cut)
     this.hiGoal.fill(0); this.linkAt.clear(); this.labelAt.clear(); this.auto = true
   }
-  load(from: State, form: Form, t0: number, dur: number, dye: [number, number] = [0, 0]) {
+  load(from: State, form: Form, t0: number, dur: number, dye: [number, number] = [0, 0], spread = 0.28) {
     if (form.n < N) { const g = form.gid('_'); for (let i = form.n; i < N; i++) { const a = i * 2.4; form.pos.set([Math.cos(a) * 170, 0, Math.sin(a) * 170, 0], i * 4); form.scale[i] = 0; form.group[i] = g } form.n = N }
     if (form.you < 0) form.you = this.pickYou(form)
     const idx = (p: Float32Array) => { const k = new Float64Array(N); for (let i = 0; i < N; i++) k[i] = hilbert(p[i * 4], p[i * 4 + 2]) * 16384 + i; k.sort(); const o = new Uint16Array(N); for (let i = 0; i < N; i++) o[i] = k[i] % 16384; return o }
@@ -121,7 +121,7 @@ export class Stage {
     for (let i = 0; i < N; i++) {
       const s = src[i], j = i * 4, q = i * 3, h = Math.abs(Math.sin(i * 127.1 + 311.7) * 43758.5453) % 1
       F.set(from.pos.subarray(s * 4, s * 4 + 4), j); CA.set(from.col.subarray(s * 3, s * 3 + 3), q)
-      const far = Math.hypot(from.pos[s * 4] - dye[0], from.pos[s * 4 + 2] - dye[1]), dl = w0 + (w1 - w0) * (0.28 * clamp(far / 130) + 0.14 * h), du = (w1 - w0) * (0.52 + 0.06 * h)
+      const far = Math.hypot(from.pos[s * 4] - dye[0], from.pos[s * 4 + 2] - dye[1]), dl = w0 + (w1 - w0) * (spread * clamp(far / 130) + 0.14 * h), du = (w1 - w0) * (0.80 - spread + 0.06 * h)
       I[j] = dl; I[j + 1] = du; const dist = Math.hypot(form.pos[j] - F[j], form.pos[j + 2] - F[j + 2]); I[j + 2] = (h - 0.5) * Math.min(6, dist * 0.12); I[j + 3] = ((s * 0.61803398875) % 1)
       M[j] = from.scale[s]; M[j + 1] = form.scale[i]; M[j + 2] = from.act[s]; M[j + 3] = form.act[i]; Gp[i] = form.group[i]
     }
@@ -138,15 +138,19 @@ export class Stage {
     this.drawDecal(1 - this.dec, form); this.dec = 1 - this.dec
     if (from.form && this.decals[1 - this.dec].form !== from.form.id) this.drawDecal(1 - this.dec, from.form)
     this.form = form; this.t0 = t0; this.dur = dur
-    this.U.uYouIdx.value = form.you; this.recolored = false
+    this.U.uYouIdx.value = form.you; this.recolored = !!form.keep && from.form?.keep === form.keep
+    if (this.recolored) { this.ga = this.gb; this.setSolid(old, from.form, form) }
     this.buildLinks(form); this.buildLabels(form)
   }
-  private setSolid(o: { mesh: THREE.Mesh; shadow: THREE.Mesh }, f: Form | null) {
-    o.mesh.geometry.dispose(); const g = new THREE.BufferGeometry(), S = f?.solid
+  /** minus：只留下新队形里没有的那些面，让它们单独沉下去 */
+  private setSolid(o: { mesh: THREE.Mesh; shadow: THREE.Mesh }, f: Form | null, minus?: Form) {
+    o.mesh.geometry.dispose(); const g = new THREE.BufferGeometry(); let S = f?.solid
+    if (S && minus) { const q = (a: number[], i: number) => a.slice(i, i + 18).map(v => v.toFixed(2)).join(), has = new Set<string>(); for (let i = 0; i < minus.solid.pos.length; i += 18) has.add(q(minus.solid.pos, i)); const R = { pos: [] as number[], nor: [] as number[], col: [] as number[] }; for (let i = 0; i < S.pos.length; i += 18) if (!has.has(q(S.pos, i))) for (const k of ['pos', 'nor', 'col'] as const) R[k].push(...S[k].slice(i, i + 18)); S = R }
     if (S?.pos.length) { g.setAttribute('position', new THREE.Float32BufferAttribute(S.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(S.nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(S.col, 3)) }
     o.mesh.geometry = o.shadow.geometry = g; o.mesh.visible = o.shadow.visible = !!S?.pos.length
   }
-  private pickYou(f: Form) { let b = 0, bd = 1e9; for (let i = 0; i < N; i++) { const x = f.pos[i * 4], z = f.pos[i * 4 + 2], d = Math.abs(x + 12) + Math.abs(z - 38) + (f.pos[i * 4 + 1] > 0.1 ? 99 : 0) + (f.scale[i] < 0.5 ? 999 : 0); if (d < bd) { bd = d; b = i } } return b }
+  /** 队形没说谁是“你”时，挑前排靠中间的一个 */
+  pickYou(f: Form) { let b = 0, bd = 1e9; for (let i = 0; i < N; i++) { const x = f.pos[i * 4], z = f.pos[i * 4 + 2], d = Math.abs(x + 12) + Math.abs(z - 38) + (f.pos[i * 4 + 1] > 0.1 ? 99 : 0) + (f.scale[i] < 0.5 ? 999 : 0); if (d < bd) { bd = d; b = i } } return b }
   private drawDecal(k: number, f: Form) {
     const d = this.decals[k], c = d.cv.getContext('2d')!; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, DECAL, DECAL); const s = DECAL / WORLD; c.setTransform(s, 0, 0, s, DECAL / 2, DECAL / 2)
     for (const p of f.paints) p(c); d.form = f.id; d.tex.needsUpdate = true
@@ -199,7 +203,7 @@ export class Stage {
   private pos4(i: number) {
     const T = this.now - this.t0, tl = T / this.dur, F = this.A.iFrom.array as Float32Array, B = this.A.iTo.array as Float32Array, I = this.A.iTime.array as Float32Array, M = this.A.iMeta.array as Float32Array, j = i * 4
     const t = clamp((T - I[j]) / I[j + 1]), e = t * t * (3 - 2 * t), dx = B[j] - F[j], dz = B[j + 2] - F[j + 2], d = Math.hypot(dx, dz) || 1, c = Math.sin(Math.PI * e) * I[j + 2]
-    return { x: F[j] + dx * e - dz / d * c, y: this.recolored ? B[j + 1] : F[j + 1] * (1 - smooth(0, 0.14, tl)) + B[j + 1] * smooth(0.78, 1, tl), z: F[j + 2] + dz * e + dx / d * c, s: M[j] + (M[j + 1] - M[j]) * smooth(0.3, 1, t) }
+    return { x: F[j] + dx * e - dz / d * c, y: this.recolored ? F[j + 1] + (B[j + 1] - F[j + 1]) * e : F[j + 1] * (1 - smooth(0, 0.14, tl)) + B[j + 1] * smooth(0.78, 1, tl), z: F[j + 2] + dz * e + dx / d * c, s: M[j] + (M[j + 1] - M[j]) * smooth(0.3, 1, t) }
   }
 
   // ---------- 每帧 ----------
@@ -212,11 +216,11 @@ export class Stage {
     const u = this.U, T = this.now - this.t0, tl = clamp(T / this.dur)
     if (tl >= 1) this.recolored = this.recolored && true
     u.uT.value = T; u.uClock.value = this.clock; u.uSink.value = this.recolored ? 0 : smooth(0, 0.14, tl); u.uRise.value = this.recolored ? 0 : smooth(0.78, 1, tl)
-    if (this.recolored) { /* 只换颜色时高度保持不变：From.y 已是当前高度 */ if (tl >= 1) { u.uSink.value = 0; u.uRise.value = 0 } }
+    u.uKeep.value = this.recolored ? 1 : 0 // 地面没换时，人是直接走上走下的
     const rise = this.recolored ? 1 : smooth(0.78, 1, tl), sink = this.recolored ? 1 : smooth(0, 0.14, tl)
-    ;(this.solids[0].mesh.material as THREE.RawShaderMaterial).uniforms.uUp.value = Math.max(rise, 0.0001); (this.solids[1].mesh.material as THREE.RawShaderMaterial).uniforms.uUp.value = 1 - sink
+    ;(this.solids[0].mesh.material as THREE.RawShaderMaterial).uniforms.uUp.value = Math.max(rise, 0.0001); (this.solids[1].mesh.material as THREE.RawShaderMaterial).uniforms.uUp.value = this.recolored ? 1 - smooth(0.05, 0.4, tl) : 1 - sink
     { const has = !!this.solids[0].mesh.geometry.attributes.position && rise > 0.012; this.solids[0].mesh.visible = this.solids[0].shadow.visible = has }
-    this.solids[1].mesh.visible = this.solids[1].shadow.visible = sink < 0.99 && !!this.solids[1].mesh.geometry.attributes.position
+    this.solids[1].mesh.visible = this.solids[1].shadow.visible = (this.recolored ? tl < 0.4 : sink < 0.99) && !!this.solids[1].mesh.geometry.attributes.position
     const k = smooth(0.02, 0.55, tl), R = k * 330; u.uGA.value.set(...this.ga); u.uGB.value.set(...this.gb); u.uDye.value.set(this.dye[0], this.dye[1], tl >= 0.6 ? 9999 : R, 3 + R * 0.05)
     u.uGroundNow.value.set(this.ga[0] + (this.gb[0] - this.ga[0]) * k, this.ga[1] + (this.gb[1] - this.ga[1]) * k, this.ga[2] + (this.gb[2] - this.ga[2]) * k)
     const on = this.recolored ? 1 : smooth(0.5, 0.85, tl), off = this.recolored ? 0 : 1 - smooth(0, 0.25, tl); u.uDecOn.value.set(this.dec === 0 ? on : off, this.dec === 1 ? on : off)
@@ -236,7 +240,7 @@ export class Stage {
     this.applyCam(c)
   }
   applyCam(c: FullCam) {
-    const cam = this.camera, asp = this.w / this.h, fit = asp < 1.5 ? 1.5 / Math.max(asp, 0.42) : 1, D = c.dist * (1 + (fit - 1) * 1.05)
+    const cam = this.camera, asp = this.w / this.h, fit = asp < 1.5 ? 1.5 / Math.max(asp, 0.42) : 1, D = c.dist * (1 + (fit - 1) * this.fitK)
     cam.fov = c.fov; const ce = Math.cos(c.el), se = Math.sin(c.el)
     cam.position.set(c.x + Math.sin(c.az) * ce * D, c.y + se * D, c.z + Math.cos(c.az) * ce * D); cam.up.set(0, 1, 0); if (c.el > 1.5) cam.up.set(-Math.sin(c.az), 0, -Math.cos(c.az)); cam.lookAt(c.x, c.y, c.z)
     cam.near = Math.max(0.3, D * 0.04); cam.far = D * 12 + 800
@@ -250,6 +254,8 @@ export class Stage {
       if (!this.labelsOn) a = 0
       const st = o.el.style; if (a < 0.01) { if (st.visibility !== 'hidden') st.visibility = 'hidden'; return }
       const p = this.project(o.l.x, o.l.y * (this.recolored ? 1 : smooth(0.78, 1, (this.now - this.t0) / this.dur)), o.l.z)
+      // 放片子时，贴着画面上沿的标签往下收一点，别被切掉
+      if (this.mode === 'cine') { const h = ((o as { h?: number }).h ||= o.el.offsetHeight) + 14; if (p.y < h && p.y > -h * 2.2) p.y = h; const w = ((o as { w?: number }).w ||= o.el.offsetWidth) / 2 + 14; if (p.x > this.w - w && p.x < this.w + w * .6) p.x = this.w - w; if (p.x < w && p.x > -w * .6) p.x = w }
       o.x = p.x; o.y = p.y; st.visibility = p.z > 1 ? 'hidden' : 'visible'; st.opacity = String(a); st.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) translate(-50%,-100%)`
     })
     const put: [number, number, number][] = []

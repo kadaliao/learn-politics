@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """影片配音：逐段合成 -> 词级对齐 -> 按句停顿重排 -> m4a 与时间表。
 python3 tools/voice.py tts [ep..]   合成（有缓存）
-python3 tools/voice.py align        对齐并输出 public/voice"""
+python3 tools/voice.py align [ep..] 对齐并输出 public/voice"""
 import subprocess, sys, json, hashlib, os, re, wave, array, difflib, concurrent.futures as cf
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); RAW = R + '/tools/voice-raw'; OUT = R + '/public/voice'
 TTS = os.path.expanduser('~/.config/magpie/library/skills/tts/scripts/tts.py')
@@ -21,7 +21,7 @@ KEEP = re.compile(r'[\w]', re.U)
 def norm(t): return [c.lower() for c in t if KEEP.match(c)]
 def align():
     import mlx_whisper
-    for e in eps:
+    for e in [e for e in eps if len(sys.argv) < 3 or e['id'] in sys.argv[2:]]:
         tl = {}
         for s in e['segs']:
             f = raw(e, s); cache = f[:-4] + '.json'

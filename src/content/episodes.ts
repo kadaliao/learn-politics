@@ -1,21 +1,25 @@
 import type { Cam } from '../stage/form.ts'
 import { geo } from './world.ts'
+import { MORE } from './episodes-more.ts'
 const G = (lon: number, lat: number, dist: number, az = 0, el = 0.8): Cam => { const [x, z] = geo(lon, lat); return { x, z, dist, az, el } }
+/** 一路上做过的选择，影响后面演什么 */
+export type Flags = Set<string>
 /** 提示点：旁白说到这个词时触发；数字表示这一拍开始后的秒数 */
 export type Cue = string | number
 export interface Beat {
   vo?: string; pause?: number; /** 无旁白时的时长 */ len?: number
-  form?: string; dur?: number; cam?: Cam; camDur?: number; cut?: boolean
+  form?: string | ((f: Flags) => string); dur?: number; /** 变化从哪一点漫开，漫得多开（0.28 是平常走位） */ dye?: [number, number]; spread?: number
+  cam?: Cam; camDur?: number; cut?: boolean
   hi?: string[] | null; links?: [string, Cue][]; labels?: [string, Cue][] | 'all'
   big?: [string, Cue][]; card?: [string, Cue]; quote?: [string, string, Cue]; stat?: [string, string, Cue]; lit?: string[]; you?: boolean
 }
-export interface Option { t: string; to?: string; href?: string; lit?: string }
+export interface Option { t: string; to?: string; href?: string; lit?: string; /** 选了它就记下一笔 */ set?: string }
 export interface Choice { ask: string; opts: Option[]; /** 逐个看完再继续 */ hub?: boolean; def: number; right?: number }
-export interface Seg { id: string; title?: string; beats: Beat[]; choice?: Choice; next?: string }
-export interface Episode { id: string; no: number; title: string; sub: string; ground: string; segs: Seg[]; lit: string[] }
+export interface Seg { id: string; title?: string; beats: Beat[]; choice?: Choice; next?: string; /** 按之前的选择决定接哪一段 */ pick?: { outs: string[]; by: (f: Flags) => string } }
+export interface Episode { id: string; no: number; title: string; sub: string; ground: string; segs: Seg[]; lit: string[]; /** 视频封面上的断行 */ cover?: string; dark?: boolean; /** 竖版短视频取哪几拍 */ short?: [seg: string, from: number, to: number][]; hook?: string; /** 竖版封面里图的横向位置，百分比 */ focus?: number; /** 竖版里镜头再退多少倍，横着铺开的画面用；键是“段+第几拍”，* 是全集 */ vd?: Record<string, number>; /** 竖版里标签用小字 */ tiny?: boolean }
 
 export const EPISODES: Episode[] = [
-  { id: 'ep1', no: 1, title: '一万个人的难题', sub: '为什么要有国家，又为什么要怕它', ground: 'red', lit: ['state-of-nature', 'hobbes', 'leviathan', 'social-contract', 'constitutionalism'], segs: [
+  { id: 'ep1', no: 1, title: '一万个人的难题', sub: '为什么要有国家，又为什么要怕它', ground: 'red', cover: '一万个人\n的难题', dark: true, hook: '手里的棍子，\n放不放？', short: [['a', 0, 6]], lit: ['state-of-nature', 'hobbes', 'leviathan', 'social-contract', 'constitutionalism'], segs: [
     { id: 'a', title: '人、从、众', next: '', beats: [
       { form: 'zhong', cut: true, cam: { x: 63.6, z: 88.5, y: 1.15, dist: 12, az: 0.35, el: 0.13, fov: 26 }, camDur: 0.01, vo: '这是一个人。', pause: 0.7, big: [['人', 0.2]], you: true },
       { cam: { x: 34, z: 44, dist: 205, az: 0.05, el: 1.0 }, vo: '往后退。原来他站在一个“人”字里。', pause: 0.4, you: true },
@@ -33,16 +37,16 @@ export const EPISODES: Episode[] = [
       { cam: { x: 0, z: -44, dist: 190, az: 0.12, el: 0.95 }, vo: '看，巨人站起来了。他的身体，就是你们自己。霍布斯给他起了个名字，叫利维坦。', pause: 0.4, card: ['leviathan', '霍布斯给他'], lit: ['leviathan', 'social-contract'] },
       { cam: { x: 0, z: 10, dist: 330, az: 0, el: 1.08 }, vo: '从此你不用怕邻居了。代价是，所有人都得怕他。', pause: 0.4 },
     ], choice: { ask: '那么，谁来管住这个巨人？', def: 1, opts: [{ t: '靠他自觉', to: 'd1' }, { t: '给他拴根绳子', to: 'd2' }, { t: '隔几年换一个', to: 'd3' }] } },
-    { id: 'd1', next: 'e', beats: [{ cam: { x: 0, z: -58, dist: 110, az: 0.2, el: 0.8 }, vo: '柏拉图想过这条路：让最有智慧的人当王。问题是，你怎么保证他明天还有智慧？', pause: 0.5, card: ['plato', '柏拉图'] }] },
+    { id: 'd1', next: 'e', beats: [{ cam: { x: 0, z: -58, dist: 110, az: 0.2, el: 0.8 }, vo: '柏拉图想过这条路：让最有智慧的人当王。问题是，你怎么保证他明天还有智慧？', pause: 0.5, card: ['plato', '柏拉图'], lit: ['plato'] }] },
     { id: 'd2', next: 'e', beats: [{ form: 'presidential', dur: 4.4, cam: { x: 0, z: -8, dist: 220, el: 0.78, az: 0 }, vo: '洛克和孟德斯鸠选的也是这条：写一部宪法，把权力拆成几份，让它们互相扯着。', pause: 0.6, card: ['constitutionalism', '写一部宪法'], links: [['veto', '互相'], ['impeach', '互相'], ['review', '扯着']], lit: ['constitutionalism'] }] },
     { id: 'd3', next: 'e', beats: [{ form: 'parliamentary', dur: 4.4, cam: { x: 0, z: -6, dist: 210, el: 0.8, az: 0 }, vo: '这就是选举。它不保证选出好人，它保证能把坏人换掉。', pause: 0.6, card: ['ballot', 0.8], links: [['elect', '选举'], ['unmake', '换掉']] }] },
     { id: 'e', title: '换一种站法', beats: [
-      { form: 'constitutional-monarchy', dur: 3.4, cam: { x: 0, z: -6, dist: 220, el: 0.82, az: -0.1 }, vo: '三百多年来，各国给出的答案都不一样。有的把巨人绑得紧，', pause: 0.3 },
+      { form: 'constitutional-monarchy', dur: 3.4, cam: { x: 0, z: -6, dist: 220, el: 0.82, az: -0.1 }, vo: '三百多年来，各国给出的答案都不一样。有的把巨人绑得紧，', pause: 0.3, lit: ['constitutional-monarchy'] },
       { form: 'monarchy', dur: 3.2, cam: { x: 0, z: -6, dist: 210, el: 0.74, az: 0.15 }, vo: '有的绑得松，', pause: 1.6 },
       { form: 'personalist', dur: 3.2, cam: { x: 0, z: -4, dist: 215, el: 0.8, az: -0.12 }, vo: '有的干脆没绑。', pause: 1.6 },
       { form: 'zhong', dur: 5, cam: { x: 0, z: 0, dist: 440, az: 0, el: 1.12 }, vo: '人还是这一万个人，变的只是他们怎么站。这种站法，就叫政体。', pause: 2.2, big: [['政体', '就叫']] }] },
   ] },
-  { id: 'ep2', no: 2, title: '六个问题，看穿一个政体', sub: '带着这六问，去看任何一个国家', ground: 'ochre', lit: ['monarchy', 'parliamentary', 'presidential', 'competitive-authoritarian', 'power'], segs: [
+  { id: 'ep2', no: 2, title: '六个问题，看穿一个政体', sub: '带着这六问，去看任何一个国家', ground: 'ochre', cover: '六个问题\n看穿一个\n政体', vd: { b3: 1.3 }, hook: '看一个国家，\n先问怎么下台', short: [['a', 0, 1], ['b', 0, 4], ['c', 4, 4]], lit: ['monarchy', 'parliamentary', 'presidential', 'competitive-authoritarian', 'power'], segs: [
     { id: 'a', title: '别看名字', beats: [
       { form: 'monarchy', cut: true, cam: { x: 0, z: -4, dist: 260, az: 0.5, el: 0.6 }, camDur: 0.01, vo: '看一个国家，别先看它叫什么。', pause: 0.2 },
       { cam: { x: 0, z: -6, dist: 230, az: 0.2, el: 0.75 }, vo: '朝鲜的国名里有“民主主义”，也有“共和国”。名字是自己起的，不算数。要问六个问题。', pause: 0.6, big: [['六问', '六个问题']] },
@@ -50,13 +54,13 @@ export const EPISODES: Episode[] = [
       { cam: { x: 0, z: -4, dist: 215, az: 0, el: 0.76 }, vo: '第二问，怎么上台？国王靠出生。', pause: 0.3, stat: ['第二问', '怎么上台', '第二问'], labels: [['king', '国王']] },
       { form: 'parliamentary', dur: 3.2, cam: { x: 0, z: -6, dist: 205, el: 0.78, az: 0 }, vo: '总理靠在议会里凑够一半人。', pause: 0.9, links: [['make', 3.1]], labels: [['pm', 3]], stat: ['第二问', '怎么上台', 0] },
       { form: 'presidential', dur: 3.2, cam: { x: 0, z: -6, dist: 218, el: 0.78, az: 0 }, vo: '总统靠全国人投票。', pause: 1.7, links: [['voteP', 3.0]], labels: [['president', 2.8]], stat: ['第二问', '怎么上台', 0] },
-      { form: 'junta', dur: 3.2, cam: { x: 0, z: -8, dist: 205, el: 0.7, az: 0 }, vo: '将军，靠坦克。', pause: 2.2, links: [['coup', 3.0]], labels: [['generals', 2.8]], stat: ['第二问', '怎么上台', 0] },
+      { form: 'junta', dur: 3.2, cam: { x: 0, z: -8, dist: 205, el: 0.7, az: 0 }, vo: '将军，靠坦克。', pause: 2.2, links: [['coup', 3.0]], labels: [['generals', 2.8]], stat: ['第二问', '怎么上台', 0], lit: ['junta'] },
     ], next: 'b' },
     { id: 'b', title: '怎么下台', beats: [
       { cam: { x: 0, z: -20, dist: 120, az: 0.3, el: 0.5 }, vo: '第三问最要紧：怎么下台？', pause: 0.4, stat: ['第三问', '怎么下台', '第三问'] },
       { cam: { x: 0, z: -14, dist: 150, az: 0.1, el: 0.55 }, vo: '哲学家波普尔说过，评判一套制度，别问它能不能选出好人，要问它能不能不流血地赶走坏人。', pause: 0.5, quote: ['能不能不流血地赶走坏人', '波普尔，大意', '能不能不流血'] },
       { form: 'parliamentary', dur: 3.2, cam: { x: 0, z: -12, dist: 170, el: 0.72, az: 0 }, vo: '议会制里，一次投票就够了。', pause: 1.2, links: [['unmake', 3.1]], labels: [['pm', 2.8]], stat: ['第三问', '怎么下台', 0], lit: ['parliamentary'] },
-      { form: 'presidential', dur: 3.2, cam: { x: 0, z: -8, dist: 205, el: 0.76, az: 0 }, vo: '总统制里，要么等任期到头，要么弹劾。', pause: 0.9, links: [['impeach', 3.1]], labels: [['president', 2.8]], stat: ['第三问', '怎么下台', 0], lit: ['presidential'] },
+      { form: 'presidential', dur: 3.2, cam: { x: 0, z: -8, dist: 205, el: 0.76, az: 0 }, vo: '总统制里，要么等任期到头，要么弹劾。', pause: 0.9, links: [['impeach', 3.1]], labels: [['president', 2.8]], stat: ['第三问', '怎么下台', 0], lit: ['presidential', 'impeachment'] },
       { form: 'personalist', dur: 3.2, cam: { x: 0, z: -14, dist: 150, el: 0.62, az: 0.1 }, vo: '在这里，你只能等他死。', pause: 1.6, labels: [['leader', 2.8]], stat: ['第三问', '怎么下台', 0] },
     ], next: 'c' },
     { id: 'c', title: '箭头往哪指', beats: [
@@ -73,7 +77,7 @@ export const EPISODES: Episode[] = [
       { cam: { x: 0, z: -12, y: 6, dist: 165, az: 0, el: 0.32 }, vo: '政治学家叫它“竞争性威权”。看这个坡，它的秘密都在这里。', pause: 0.8, labels: [['boss', '看这个坡'], ['weak', '看这个坡'], ['media', '秘密']], links: [['own', '秘密'], ['press', '秘密']], card: ['poster-competitive-authoritarian', '竞争性威权'], lit: ['competitive-authoritarian'] },
       { form: 'zhong', dur: 4.6, cam: { x: 0, z: 0, dist: 440, az: 0, el: 1.12 }, vo: '以后看到任何一个国家，先把这六个问题摆出来。答完，你已经比大多数人看得清楚了。', pause: 2 }] },
   ] },
-  { id: 'ep3', no: 3, title: '总统和总理，谁更大', sub: '别看头衔，看谁能让谁下台', ground: 'blue', lit: ['parliamentary', 'presidential', 'semi-presidential', 'no-confidence', 'impeachment'], segs: [
+  { id: 'ep3', no: 3, title: '总统和总理，谁更大', sub: '别看头衔，看谁能让谁下台', ground: 'blue', cover: '总统和\n总理，\n谁更大', dark: true, vd: { '*': 1.3 }, hook: '总统和总理，\n到底谁更大？', short: [['a', 0, 5]], lit: ['parliamentary', 'presidential', 'semi-presidential', 'no-confidence', 'impeachment'], segs: [
     { id: 'a', title: '你手里有几张票', beats: [
       { form: 'semi-presidential', cut: true, cam: { x: -2, z: 2, y: 6, dist: 80, az: 0, el: 0.4 }, camDur: 0.01, vo: '美国有总统，没有总理。德国两个都有，管事的是总理。法国两个都有，两个都管事。', pause: 0.2, labels: [['president', 1], ['pm', 1]] },
       { cam: { x: -2, z: 2, y: 5, dist: 110, az: 0.4, el: 0.45 }, vo: '到底谁更大？', pause: 0.6, big: [['谁更大', 0.2]] },
@@ -91,7 +95,7 @@ export const EPISODES: Episode[] = [
       { cam: { x: 0, z: -4, dist: 200, el: 0.8, az: -0.1 }, vo: '2026 年底，埃塞俄比亚把总理改叫总统。可他还是由议会选出，也能被议会赶走。名字变了，机制没变。', pause: 0.6 },
       { form: 'zhong', dur: 4.6, cam: { x: 0, z: 0, dist: 440, az: 0, el: 1.12 }, vo: '所以，到底谁更大？别看头衔，看谁能让谁下台。', pause: 2.2, big: [['谁能让谁下台', '看谁能']] }] },
   ] },
-  { id: 'ep4', no: 4, title: '同一堆选票，三个赢家', sub: '一张票都没改，结果全变了', ground: 'stone', lit: ['electoral-system', 'plurality', 'two-round', 'proportional', 'coalition', 'duverger'], segs: [
+  { id: 'ep4', no: 4, title: '同一堆选票，三个赢家', sub: '一张票都没改，结果全变了', ground: 'stone', cover: '同一堆\n选票，\n三个赢家', vd: { '*': 1.5 }, hook: '同一堆选票，\n三个赢家', short: [['a', 0, 2], ['b1', 0, 0], ['b2', 0, 1]], lit: ['electoral-system', 'plurality', 'two-round', 'proportional', 'coalition', 'duverger'], segs: [
     { id: 'a', title: '一万张票', beats: [
       { form: 'votes', cut: true, cam: { x: 2, z: 10, dist: 335, az: 0.3, el: 0.7 }, camDur: 0.01, vo: '一万个人，今天要选一个人。', pause: 0.3 },
       { cam: { x: 2, z: 6, dist: 310, az: 0, el: 0.9 }, vo: '四千人穿红，三千五百人穿蓝，两千五百人穿黄。', pause: 0.4, labels: [['red', 0.2], ['blue', '三千五'], ['yellow', '两千五']], hi: null },
@@ -115,7 +119,7 @@ export const EPISODES: Episode[] = [
       { cam: { x: 0, z: 10, dist: 280, az: -0.1, el: 0.85 }, vo: '于是只剩下两种颜色。法国人杜瓦杰发现了这件事，所以它叫杜瓦杰定律。', pause: 0.5, card: ['duverger', '杜瓦杰发现'], lit: ['duverger'] },
       { cam: { x: -14, z: 10, dist: 310, az: 0, el: 1.0 }, vo: '下次听到“人民选择了他”，多问一句：用的是哪种数法？', pause: 2, big: [['哪种数法', '哪种数法']] }] },
   ] },
-  { id: 'ep5', no: 5, title: '独裁者也睡不着', sub: '三件让强人失眠的事', ground: 'char', lit: ['personalist', 'dictators-dilemma', 'selectorate', 'succession', 'competitive-authoritarian'], segs: [
+  { id: 'ep5', no: 5, title: '独裁者也睡不着', sub: '三件让强人失眠的事', ground: 'char', cover: '独裁者\n也睡不着', dark: true, hook: '人人都怕他，\n他为什么\n睡不着？', short: [['a', 0, 3], ['b', 0, 0]], lit: ['personalist', 'dictators-dilemma', 'selectorate', 'succession', 'competitive-authoritarian'], segs: [
     { id: 'a', title: '第一件：掌声', beats: [
       { form: 'personalist', cut: true, cam: { x: 0, z: -20, y: 16, dist: 34, az: 0.25, el: 0.22, fov: 26 }, camDur: 0.01, vo: '所有人都怕他。他应该是全国睡得最香的人。', pause: 0.3 },
       { cam: { x: 0, z: -6, dist: 215, az: 0, el: 0.8 }, vo: '其实正相反。有三件事让他睡不着。', pause: 0.5, big: [['三件事', '三件事']], lit: ['personalist'] },
@@ -126,7 +130,7 @@ export const EPISODES: Episode[] = [
       { cam: { x: 0, z: -20, y: 7, dist: 52, az: 0.5, el: 0.5 }, vo: '第二件，他离不开身边那几个人。再强的人，也没法一个人守住所有的门。将军，警察头子，管钱的人，少一个都不行。', pause: 0.4, hi: ['leader', 'family', 'guard'], labels: [['family', '身边那几个'], ['guard', '将军']], links: [['buy', '少一个']] },
     ], choice: { ask: '你就是他。国库里还剩最后一笔钱，给谁？', def: 1, opts: [{ t: '给将军们', to: 'b1' }, { t: '给老百姓修医院', to: 'b2' }] } },
     { id: 'b1', next: 'c', beats: [{ cam: { x: 0, z: -20, y: 6, dist: 64, az: -0.4, el: 0.4 }, vo: '钱进了三十个人的口袋。今晚你睡得着。外面的日子更难过了，可他们进不了这座楼。', pause: 0.6, hi: ['leader', 'family', 'guard'], links: [['buy', 0.4]] }] },
-    { id: 'b2', next: 'c', beats: [{ cam: { x: 0, z: -4, dist: 190, az: 0.1, el: 0.7 }, vo: '医院修起来了，街上有人夸你。可将军们少拿了一份。', pause: 0.3 }, { form: 'junta', dur: 3.6, cam: { x: 0, z: -8, dist: 200, el: 0.7, az: 0 }, vo: '第二天早上，电视台换了一个人播音。', pause: 1.4, labels: [['generals', 2.8]], links: [['coup', 3]], card: ['coup', '换了一个人'] }] },
+    { id: 'b2', next: 'c', beats: [{ cam: { x: 0, z: -4, dist: 190, az: 0.1, el: 0.7 }, vo: '医院修起来了，街上有人夸你。可将军们少拿了一份。', pause: 0.3 }, { form: 'junta', dur: 3.6, cam: { x: 0, z: -8, dist: 200, el: 0.7, az: 0 }, vo: '第二天早上，电视台换了一个人播音。', pause: 1.4, labels: [['generals', 2.8]], links: [['coup', 3]], card: ['coup', '换了一个人'], lit: ['coup'] }] },
     { id: 'c', title: '三十个人，三千万人', beats: [
       { form: 'personalist', dur: 3.6, cam: { x: 0, z: -18, y: 4, dist: 110, az: 0.2, el: 0.6 }, vo: '政治学家管这叫“选择人团”。靠三十个人掌权，发钱最划算。', pause: 0.6, card: ['selectorate', '选择人团'], lit: ['selectorate'] },
       { form: 'parliamentary', dur: 3.6, cam: { x: 0, z: 0, dist: 220, az: 0, el: 0.8 }, vo: '靠三千万张票掌权，钱不够分，只好去修路、办学校，因为这些人人都能用。', pause: 0.6, links: [['elect', '三千万张票']] },
@@ -138,7 +142,7 @@ export const EPISODES: Episode[] = [
       { form: 'competitive-authoritarian', dur: 3.8, cam: { x: 0, z: -10, dist: 200, el: 0.62, az: 0 }, vo: '所以很多强人会留下选举，留下议会，留下反对党，只是把场地弄斜。他需要听到一点真话，又不想付真话的价钱。', pause: 0.7, labels: [['boss', '把场地'], ['weak', '把场地']], links: [['own', '真话的价钱'], ['press', '真话的价钱']], lit: ['competitive-authoritarian'] },
       { form: 'personalist', dur: 3.8, cam: { x: 0, z: -20, y: 15, dist: 60, az: -0.2, el: 0.3 }, vo: '下次看到一个好像坚不可摧的人，别问他有多强。问他今晚怕谁。', pause: 2.2, big: [['他今晚怕谁', '问他今晚']] }] },
   ] },
-  { id: 'ep6', no: 6, title: '用政治学看 2026', sub: '六条新闻背后的六个道理', ground: 'night', lit: ['backsliding', 'two-round', 'separation-of-powers', 'international-law', 'veto-player', 'security-dilemma'], segs: [
+  { id: 'ep6', no: 6, title: '用政治学看 2026', sub: '六条新闻背后的六个道理', ground: 'night', cover: '用政治学\n看 2026', vd: { a1: 1.7, a2: 1.4 }, tiny: true, hook: '2026 年的\n新闻，\n在说什么？', short: [['a', 0, 2], ['b', 2, 3]], lit: ['backsliding', 'two-round', 'separation-of-powers', 'international-law', 'veto-player', 'security-dilemma'], segs: [
     { id: 'a', title: '世界是一万个人', beats: [
       { form: 'world', cut: true, cam: { x: -20, z: -6, dist: 90, az: 0.2, el: 0.7 }, camDur: 0.01, vo: '如果世界是一万个人，这里的每个人就代表八十一万人。', pause: 0.4, stat: ['1 : 810,000', '一个小人代表的人数', '八十一万'] },
       { cam: { x: 0, z: 2, dist: 345, az: 0, el: 1.12 }, vo: '衣服的颜色，是学者给他们国家的归类。', pause: 0.5 },
@@ -160,6 +164,7 @@ export const EPISODES: Episode[] = [
       { cam: { x: 0, z: 2, dist: 345, az: 0, el: 1.12 }, vo: '新闻每天都在换，背后的道理没有几个。', pause: 0.5 },
       { form: 'zhong', dur: 5, cam: { x: 0, z: 0, dist: 440, az: 0, el: 1.12 }, vo: '认得这几个，你看到的就不再只是热闹。', pause: 2.4, big: [['看门道', '不再只是']] }] },
   ] },
+  ...MORE,
 ]
 export const episode = (id: string) => EPISODES.find(e => e.id === id)!
 /** 某个概念在哪一集、哪一段被讲到 */

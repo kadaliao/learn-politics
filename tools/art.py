@@ -125,6 +125,14 @@ COVERS = {
  'ep4': ('bone white', 'a magician pulling three different coloured rabbits out of one single ballot box, a crowd astonished'),
  'ep5': ('black', 'a powerful ruler lying awake in a huge bed at night with open window, around the bed a ring of men holding candles whose shadows look like daggers'),
  'ep6': ('cool grey', 'a giant round globe carried by many small people walking in different directions at once, flags without emblems, cracks and bridges on its surface'),
+ 'ep7': ('deep night blue', 'a vast dark city square at night filled with rows of identical dim standing figures, in the middle three figures hold up glowing yellow lanterns and one more figure is just stepping forward, far behind them a tall palace balcony with one tiny man'),
+ 'ep8': ('pale sky blue', 'one person in a suit standing alone on a round platform, surrounded by a circular fence made of many people holding hands, one section of the fence has been politely unscrewed and carried away by two men in top hats with a toolbox'),
+ 'ep9': ('dark teal', 'nine round islands of very different sizes, each crowded with tiny people and one flagpole with a blank flag, the smallest island lies between two huge ones, no bridge and no judge above them, an empty throne floating in the sky'),
+ 'ep10': ('forest green', 'one single small man in uniform raising his open palm, and in front of him an endless wedge-shaped crowd of thousands of people that has stopped at a painted line'),
+ 'ep11': ('dusty rose', 'an old factory with sawtooth roof and three chimneys, in front of it a wild town meeting where eleven speakers stand on eleven boxes and all talk at once pointing in different directions'),
+ 'ep12': ('bone white', 'an enormous hand holding a pen draws a winding salamander shaped border line through a chequerboard of red and blue crowds of tiny people seen from above'),
+ 'ep13': ('fresh meadow green', 'four round valleys separated by sharp mountains with snowy tops, in each valley a village of a different colour, on the crossing point of the ridges a small empty table with an open book and a big pen'),
+ 'ep14': ('vermilion', 'two ancient Chinese scholars standing on two opposite tall pedestals arguing across a gap, the left one in white robe with an open welcoming hand, the right one in black robe holding bamboo slips, between them far below a huge crowd looking up'),
 }
 def gen(name, prompt, size='1536x1024', refs=None):
     out = os.path.join(RAW, name + '.png')

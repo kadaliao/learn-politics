@@ -9,13 +9,15 @@ import { Film } from './Film.tsx'
 import { Play } from './Play.tsx'
 import { Speak } from './Speak.tsx'
 import { Credits } from './Credits.tsx'
+import { episode } from '../content/episodes.ts'
+import { concept } from '../content/concepts.ts'
 export const Fig = ({ n = 1, c }: { n?: number; c?: string }) => <svg className="fig" viewBox={`0 0 ${n * 9} 16`} aria-hidden="true" style={{ color: c }}>{Array.from({ length: n }, (_, i) => <g key={i} transform={`translate(${i * 9} 0)`} fill="currentColor"><circle cx="4" cy="2.600" r="2.300" /><path d="M1.200 5.600h5.600v5h-1.200v5.200h-3.200v-5.200h-1.200z" /></g>)}</svg>
 const NAV: [string, string][] = [['regimes', '政体'], ['web', '概念'], ['world', '世界'], ['film', '放映厅'], ['play', '演练'], ['speak', '开口']]
 export function App() {
   const r = useRoute(), s = useStore(), at = r[0] ?? '', V = ({ '': Home, regimes: Regimes, web: Web, world: World, film: Film, play: Play, speak: Speak, credits: Credits } as Record<string, () => React.ReactNode>)[at] ?? Home
   const n = crowd(s), later = due(s).length
   useEffect(() => { const f = () => wake(); addEventListener('pointerdown', f); addEventListener('keydown', f); return () => { removeEventListener('pointerdown', f); removeEventListener('keydown', f) } }, [])
-  useEffect(() => { document.documentElement.dataset.view = at || 'home'; document.title = (NAV.find(x => x[0] === at)?.[1] ?? '一万个人的政治学') + '｜众' }, [at])
+  useEffect(() => { document.documentElement.dataset.view = at || 'home'; const t = at === 'film' && r[1] ? episode(r[1])?.title : at === 'web' && r[1] ? concept(r[1])?.zh : ''; document.title = (t || (NAV.find(x => x[0] === at)?.[1] ?? '一万个人的政治学')) + '｜众' }, [at, r[1]])
   const bare = at === 'film' && !!r[1]
   return <>
     <header className={'top' + (bare ? ' bare' : '')}>

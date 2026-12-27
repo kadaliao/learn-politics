@@ -1,7 +1,8 @@
 import { Form, S, face, rng, N, mixc, hex, type Pt } from '../stage/form.ts'
+import { MORE_FORMS } from './forms-more.ts'
+import { CROWD_DARK, CROWD_LIGHT, glyphPts, one } from './kit.ts'
 
 const PI = Math.PI, TAU = PI * 2
-const CROWD_LIGHT = ['bone', 'bone', '#dcd2bd', '#f6f0e2'], CROWD_DARK = ['ink', 'ink', '#2b2d34', '#3a3530']
 /** 前景里的一大片民众，留出中间的舞台 */
 const people = (f: Form, n: number, o: { cz?: number; r0?: number; a0?: number; a1?: number; col?: string | string[]; act?: any; mix?: [string, number]; gapR?: number; gapA?: number; id?: string; cx?: number; scale?: number } = {}) =>
   f.add(o.id ?? 'people', S.rows(n, o.cx ?? 0, o.cz ?? 0, o.r0 ?? 34, o.gapR ?? 1.15, o.gapA ?? 1.02, o.a0 ?? 0.06, o.a1 ?? PI - 0.06, true, undefined, 0.35, f.r), { col: o.col ?? CROWD_LIGHT, act: o.act, mix: o.mix, scale: o.scale })
@@ -18,10 +19,10 @@ function hemicycle(f: Form, cx: number, cz: number, o: { r0?: number; rows?: num
   o.parts.forEach(([id, col, w], i) => { const e = i === o.parts.length - 1 ? seats.length : Math.round(k + seats.length * w / tot); f.add(id, seats.slice(k, e).map(s => s.p), { col, act: o.act, scale: o.scale }); k = e })
   return r0 + rows * gap
 }
-const one = (x: number, z: number, y = 0, rot = 0): Pt[] => [[x, z, rot, y]]
 
 export type FormMaker = () => Form
-export const FORMS: Record<string, FormMaker> = {
+export const FORMS: Record<string, (a?: string) => Form> = {
+  ...MORE_FORMS,
   /** 序：众 */
   zhong: () => { const f = new Form('zhong', 'ochre', { dist: 440, el: 1.12 }, 0); f.add('you', [[64, 88.5, .25, 0]], { col: 'red', you: true }).add('glyph', glyphPts('众', N - 1, 150, 164), { col: CROWD_DARK }); return f },
 
@@ -212,10 +213,6 @@ export const FORMS: Record<string, FormMaker> = {
   },
 }
 
-/** 用黑体粗字做模板，把一万人排成字 */
-export function glyphPts(ch: string, n: number, w: number, h: number, rot = 0): Pt[] {
-  return S.mask(n, w, h, c => { c.font = `900 ${Math.min(w / [...ch].length, h) * 1.02}px "Noto Serif SC Variable","Songti SC",serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.save(); c.translate(w / 2, h / 2 * 1.02); c.scale(1, h / Math.min(w / [...ch].length, h) * .98); c.fillText(ch, 0, 0); c.restore() }, 0.16, rot)
-}
 const cache = new Map<string, Form>()
-export function form(id: string): Form { let f = cache.get(id); if (!f) { const m = FORMS[id]; if (!m) throw new Error('没有这个队形：' + id); f = m(); cache.set(id, f) } return f }
-export { CROWD_DARK, CROWD_LIGHT, hemicycle, people, one }
+export function form(id: string): Form { let f = cache.get(id); if (!f) { const [k, a] = id.split(':'), m = FORMS[k]; if (!m) throw new Error('没有这个队形：' + id); f = m(a); cache.set(id, f) } return f }
+export { CROWD_DARK, CROWD_LIGHT, hemicycle, people, one, glyphPts }

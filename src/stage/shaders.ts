@@ -11,7 +11,7 @@ export const PERSON = /* glsl */`
 in vec3 position; in vec3 normal; in vec2 aBP;
 in vec4 iFrom; in vec4 iTo; in vec4 iTime; in vec3 iColA; in vec3 iColB; in vec4 iMeta; in float iGroup;
 uniform mat4 viewMatrix, projectionMatrix;
-uniform float uT, uSink, uRise, uClock; uniform vec4 uMouse; uniform vec4 uWave; uniform float uHi[32]; uniform float uScale;
+uniform float uT, uSink, uRise, uKeep, uClock; uniform vec4 uMouse; uniform vec4 uWave; uniform float uHi[32]; uniform float uScale;
 mat2 r2(float a){ float c=cos(a), s=sin(a); return mat2(c,-s,s,c); }
 struct Pose { float armL, armR, pitch, hop, crouch, leg, lie, roll; };
 Pose poseOf(float code, float seed, float t){
@@ -44,7 +44,7 @@ Person person(){
   float walk = smoothstep(.3, 3.5, speed);
   float turn = smoothstep(0.,.08,t)*(1.-smoothstep(.86,1.,t))*step(.6,dist);
   float rot = angMix(mix(iFrom.w,iTo.w,step(.5,t)), atan(dir.x,dir.y), turn);
-  float y = iFrom.y*(1.-uSink) + iTo.y*uRise;
+  float y = uKeep>.5 ? mix(iFrom.y, iTo.y, e) : iFrom.y*(1.-uSink) + iTo.y*uRise;
   float sc = mix(iMeta.x, iMeta.y, smoothstep(.3,1.,t)) * (.93+.14*fract(seed*7.31)) * uScale;
   Pose p = mixP(poseOf(iMeta.z,seed,uClock), poseOf(iMeta.w,seed,uClock), smoothstep(.72,1.,t));
   float ph = e*dist*2.1/max(sc,.5) + seed*6.283;
