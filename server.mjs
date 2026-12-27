@@ -1,4 +1,4 @@
-// 静态服务 + 时事抓取。node server.mjs [端口]
+// 静态服务 + 时事抓取。node server.mjs [端口]。更新存档用 node tools/news.mjs
 import http from 'node:http'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -16,7 +16,7 @@ export function parse(xml, src) {
     return { src, title: clean(g('title')), sum: clean(g('description') ?? g('summary')).slice(0, 180), url: /^https?:\/\//.test(u) ? u : '', at: Number.isFinite(d) ? d : 0 } }).filter(x => x.title && x.url)
 }
 let mem = null, busy = null
-async function pull() {
+export async function pull() {
   const now = Date.now(), res = await Promise.allSettled(FEEDS.map(async ([n, u]) => { const r = await fetch(u, { signal: AbortSignal.timeout(9000), headers: { 'user-agent': 'Mozilla/5.0 (compatible; rss-reader)' } }); if (!r.ok) throw new Error(n + ' ' + r.status); return parse(await r.text(), n) }))
   const seen = new Set(), items = res.flatMap(r => r.status === 'fulfilled' ? r.value.sort((a, b) => b.at - a.at).slice(0, 40) : []).filter(x => x.at < now + 36e5 && !seen.has(x.title) && seen.add(x.title)).sort((a, b) => b.at - a.at)
   const ok = FEEDS.filter((_, i) => res[i].status === 'fulfilled').map(f => f[0]), bad = FEEDS.filter((_, i) => res[i].status !== 'fulfilled').map(f => f[0])
@@ -44,6 +44,5 @@ function serve(q, r) {
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const port = +(process.argv[2] ?? process.env.PORT ?? 4680)
-  if (process.argv[2] === 'snapshot') { const d = await pull(); fs.writeFileSync(SNAP, JSON.stringify({ ...d, live: false })); console.log('快照', d.items.length, '条，可用', d.ok.join('、'), '，失败', d.bad.join('、') || '无') }
-  else http.createServer(serve).listen(port, '127.0.0.1', () => console.log(`众 已经开门：http://127.0.0.1:${port}`))
+  http.createServer(serve).listen(port, '127.0.0.1', () => console.log(`众 已经开门：http://127.0.0.1:${port}`))
 }

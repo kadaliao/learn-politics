@@ -15,7 +15,9 @@ const STONE: [number, string][] = [
   [1933, '希特勒出任总理。他不是打进去的，是被任命的。'], [1942, '最低谷。全世界只剩十一个民主国家。'], [1960, '非洲独立年，十七个国家在这一年升起自己的国旗。'], [1974, '葡萄牙军人推翻独裁，士兵枪口插着康乃馨。亨廷顿说的“第三波民主化”从这里算起。'],
   [1989, '柏林墙倒了。'], [1991, '苏联解体，地图上多出十五个国家。'], [2017, 'V-Dem 从这一年起把印度归为选举式威权，一次就是十四亿人。印度政府不认同这种评法。'], [2025, '美国在 V-Dem 的数据里从自由民主调到了选举民主，这是 1969 年以来第一次。'],
 ]
-interface News { src: string; title: string; sum: string; url: string; at: number }
+interface News { src: string; title: string; url: string; at: number; sum?: string; tags?: string[]; iso?: string | null }
+/** 没有后端的版本（GitHub Pages）：新闻由定时任务抓好，放在 data/news.json */
+const STATIC = !!import.meta.env.VITE_STATIC
 interface Feed { at: number; live: boolean; items: News[]; bad?: string[]; error?: string }
 const pct = (v: number) => { const p = v * 100; return p < 1 && p > 0 ? '不到 1' : String(Math.round(p)) }
 const nice = (n: number) => n >= 1e8 ? (n / 1e8).toFixed(n >= 1e9 ? 0 : 1) + ' 亿' : n >= 1e4 ? Math.round(n / 1e4).toLocaleString() + ' 万' : Math.round(n).toLocaleString()
@@ -69,12 +71,12 @@ function Lens({ e }: { e: Ev }) {
 }
 function Live() {
   const [d, D] = useState<Feed | null>(null), [f, F] = useState<string | null>(null), [busy, B] = useState(false)
-  const load = (force = false) => { B(true); fetch('api/news' + (force ? '?force' : '')).then(r => r.ok && r.headers.get('content-type')?.includes('json') ? r.json() : Promise.reject()).catch(() => fetch('data/news.json').then(r => r.json())).then(D).catch(() => D({ at: 0, live: false, items: [] })).finally(() => B(false)) }
+  const load = (force = false) => { B(true); (STATIC ? Promise.reject() : fetch('api/news' + (force ? '?force' : '')).then(r => r.ok && r.headers.get('content-type')?.includes('json') ? r.json() : Promise.reject())).catch(() => fetch('data/news.json').then(r => r.json())).then(D).catch(() => D({ at: 0, live: false, items: [] })).finally(() => B(false)) }
   useEffect(() => { load() }, [])
-  const L = useMemo(() => (d?.items ?? []).map(x => ({ ...x, tags: tagsOf(x.title + ' ' + x.sum), iso: placeOf(x.title) ?? placeOf(x.sum) })).filter(x => x.tags.length), [d]), T = useMemo(() => { const m = new Map<string, number>(); L.forEach(x => x.tags.forEach(t => m.set(t, (m.get(t) ?? 0) + 1))); return [...m].sort((a, b) => b[1] - a[1]) }, [L])
+  const L = useMemo(() => (d?.items ?? []).map(x => ({ ...x, tags: x.tags ?? tagsOf(x.title + ' ' + (x.sum ?? '')), iso: (x.tags ? x.iso : placeOf(x.title) ?? placeOf(x.sum ?? '')) ?? null })).filter(x => x.tags.length), [d]), T = useMemo(() => { const m = new Map<string, number>(); L.forEach(x => x.tags.forEach(t => m.set(t, (m.get(t) ?? 0) + 1))); return [...m].sort((a, b) => b[1] - a[1]) }, [L])
   const fly = (iso: string | null) => { const c = COUNTRIES.find(k => k.iso === iso); if (c) { stage.look({ x: c.x, z: c.z + 2, dist: 120, el: .95 }); stage.ripple(c.x, c.z) } }
   return <article><h1>今天的新闻</h1><p className="lead">每条新闻背后都站着几个概念。先看概念，再看标题。</p>
-    <p className="small">{!d ? '正在取新闻。' : d.live ? `刚从 ${9 - (d.bad?.length ?? 0)} 家媒体取回，更新于 ${new Date(d.at).toLocaleTimeString('zh-Hans', { hour: '2-digit', minute: '2-digit' })}。` : d.items.length ? `现在连不上新闻源，先看 ${new Date(d.at).toLocaleDateString('zh-Hans')} 的存档。` : '连不上新闻源，也没有存档。检查网络后再刷新。'} <button className="txt" disabled={busy} onClick={() => load(true)}>{busy ? '正在刷新' : '刷新'}</button></p>
+    <p className="small">{!d ? '正在取新闻。' : d.live ? `刚从 ${9 - (d.bad?.length ?? 0)} 家媒体取回，更新于 ${new Date(d.at).toLocaleTimeString('zh-Hans', { hour: '2-digit', minute: '2-digit' })}。` : d.items.length && STATIC ? `${new Date(d.at).toLocaleString('zh-Hans', { month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' })}取自各家媒体，每六小时更新一次。` : d.items.length ? `现在连不上新闻源，先看 ${new Date(d.at).toLocaleDateString('zh-Hans')} 的存档。` : '连不上新闻源，也没有存档。检查网络后再刷新。'} {!STATIC && <button className="txt" disabled={busy} onClick={() => load(true)}>{busy ? '正在刷新' : '刷新'}</button>}</p>
     <div className="tags">{T.slice(0, 14).map(([t, n]) => <button key={t} aria-pressed={f === t} onClick={() => F(f === t ? null : t)}>{concept(t)!.zh} {n}</button>)}</div>
     <ul className="feed">{L.filter(x => !f || x.tags.includes(f)).slice(0, 60).map(x => <li key={x.url} onPointerEnter={() => fly(x.iso)}><a href={x.url} target="_blank" rel="noreferrer"><b>{x.title}</b></a><span>{x.src}，{day(x.at)}　{x.tags.map(t => <a key={t} className="txt" href={'#/web/' + t}>{concept(t)!.zh}</a>)}{x.iso && <a className="txt" href={'#/world/' + x.iso}>{COUNTRIES.find(c => c.iso === x.iso)!.zh}</a>}</span></li>)}</ul></article>
 }

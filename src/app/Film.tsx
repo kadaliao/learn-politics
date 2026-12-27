@@ -13,7 +13,7 @@ function Hall() {
   useEffect(() => { show('zhong', { shift: 'none', cam: { x: 0, z: 0, dist: 470, az: 0, el: 1.2 } }); Promise.all(EPISODES.map(e => fetch(`voice/${e.id}.json`).then(r => r.json()).then((t: Record<string, ST>) => { D[e.id] = Object.values(t).reduce((a, b) => a + b.d, 0) }).catch(() => {}))).then(() => R(1)) }, [])
   return <main className="page hall"><h1>放映厅</h1><p className="lead">六部可以插手的短片。片子会停下来问你怎么选，选哪边，后面就演哪边。暂停时可以拖动画面，换个角度看这一万人。</p>
     <div className="reels">{EPISODES.map(e => { const seen = s.films[e.id]?.length ?? 0; return <a key={e.id} href={'#/film/' + e.id} onClick={tick}><img src={`art/cover-${e.id}.webp`} alt="" /><b>{e.title}</b><span>{e.sub}</span><em>{D[e.id] ? `全部支线 ${clockText(D[e.id])}` : ''}{seen ? `，看过 ${seen} / ${e.segs.length} 段` : ''}</em></a> })}</div>
-    <p className="small" style={{ marginTop: 40 }}>想离线看或发给朋友，有普通视频版：{EPISODES.map((e, i) => <span key={e.id}>{i ? '、' : ''}<a href={`film/${e.id}.mp4`} target="_blank" rel="noreferrer">第 {e.no} 集</a></span>)}。</p></main>
+    <p className="small" style={{ marginTop: 40 }}>想离线看或发给朋友，可以下载普通视频版，每集约 90 MB：{EPISODES.map((e, i) => <span key={e.id}>{i ? '、' : ''}<a href={`https://github.com/kadaliao/learn-politics/releases/download/films/zhong-${e.id}.mp4`} target="_blank" rel="noreferrer">第 {e.no} 集</a></span>)}。</p></main>
 }
 type Mode = 'load' | 'ready' | 'play' | 'pause' | 'ask' | 'end'
 function Player({ ep, at, beat }: { ep: Episode; at?: string; beat: number }) {
