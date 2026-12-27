@@ -30,8 +30,11 @@ function Player({ ep, at, beat }: { ep: Episode; at?: string; beat: number }) {
   const fade = (v: number) => { const x = R.current; if (!x) return; clearInterval(tm.current); if (v > 0 && get().sound) x.bg.play().catch(() => {}); tm.current = window.setInterval(() => { const d = v - x.bg.volume; x.bg.volume = Math.max(0, Math.min(1, x.bg.volume + d * .12)); if (Math.abs(d) < .01) { clearInterval(tm.current); if (!v) x.bg.pause() } }, 40) }
   const play = async () => { const x = R.current!; x.a.playbackRate = get().rate; try { await x.a.play(); if (stage.mode === 'live') x.reel.resumeFrom(stage.cam); cine(); mo('play'); O(null); fade(.38) } catch (e) { if ((e as Error).name === 'NotAllowedError') mo('ready'); else { E('这一段声音没有加载成功，刷新页面再试。') } } }
   const pause = () => { const x = R.current!; x.a.pause(); stage.mode = 'live'; stage.look({ ...stage.cam }); stage.interactive = true; mo('pause'); fade(0) }
+  // 放着这一段，先把后面可能走到的几段配音取回来，选完就能接上，不用等网络
+  const clips = useRef<Record<string, string>>({}), ahead = (id: string) => { const g = ep.segs.find(x => x.id === id)!, hub = R.current?.hub; for (const n of [...outs(g), g.next, hub && ep.segs.find(x => x.id === hub)?.next]) if (n && !(n in clips.current)) { clips.current[n] = ''; fetch(`voice/${ep.id}-${n}.m4a`).then(q => q.ok ? q.blob() : Promise.reject()).then(b => { clips.current[n] = URL.createObjectURL(b) }).catch(() => { delete clips.current[n] }) } }
+  useEffect(() => () => { for (const u of Object.values(clips.current)) if (u) URL.revokeObjectURL(u) }, [])
   const start = async (id: string, t = 0, auto = true, fresh = false) => {
-    const x = R.current!; G(id); A(null); O(null); x.reel.enter(id, fresh ? null : x.reel.cur); x.a.src = `voice/${ep.id}-${id}.m4a`; x.t = t; x.reel.ui.warm(x.reel.cur!)
+    const x = R.current!; G(id); A(null); O(null); x.reel.enter(id, fresh ? null : x.reel.cur); x.a.src = clips.current[id] || `voice/${ep.id}-${id}.m4a`; x.t = t; x.a.addEventListener('canplaythrough', () => { if (R.current === x && x.reel.cur?.seg.id === id) ahead(id) }, { once: true }); x.reel.ui.warm(x.reel.cur!)
     if (t) await new Promise<void>(r => { x.a.addEventListener('loadedmetadata', () => { x.a.currentTime = t; r() }, { once: true }); x.a.addEventListener('error', () => r(), { once: true }) })
     if (auto) await play()
   }
