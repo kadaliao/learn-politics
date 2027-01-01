@@ -500,10 +500,11 @@
 {
 "iso3": "SRB",
 "date": "2026-11-19",
-"change": "总统武契奇9月27日辞职后，新议长亚历山大·丘皮奇代行总统职权；总统选举定于12月27日举行。",
+"change": "总统武契奇9月27日辞职后，议长丘皮奇代行职权；12月27日总统选举，萨伊契奇首轮胜出。",
 "sources": [
 "https://www.srbija.gov.rs/vest/en/291453/presidential-election-called-for-27-december.php",
-"https://www.arabnews.pk/world/university-lecturer-from-serbias-student-led-movement-is-elected-parliament-speaker-3007521"
+"https://www.arabnews.pk/world/university-lecturer-from-serbias-student-led-movement-is-elected-parliament-speaker-3007521",
+"https://www.srbija.gov.rs/vest/en/292596/preliminary-presidential-election-results-announced.php"
 ]
 },
 {
@@ -574,6 +575,23 @@
 "change": "副总统杜特尔特被弹劾罢免后，蒂托·索托就任副总统。",
 "sources": [
 "https://www.gmanetwork.com/news/topstories/nation/1013585/tito-sotto-sworn-in-as-16th-philippine-vice-president/story/"
+]
+},
+{
+"iso3": "LBY",
+"date": "2026-12-28",
+"change": "东部武装总司令哈利法·哈夫塔尔由其子萨达姆接任，萨达姆宣誓就职；利比亚仍东西分治。",
+"sources": [
+"https://www.newarab.com/news/new-commander-chief-eastern-libyas-army-sworn"
+]
+},
+{
+"iso3": "THA",
+"date": "2026-12-28",
+"change": "最高法院受理参议院选举舞弊案，暂停25名参议员职权，直至作出判决。",
+"sources": [
+"https://www.aljazeera.com/news/2026/12/28/thailands-supreme-court-suspends-25-senators-in-alleged-vote-rigging-case",
+"https://abcnews.com/International/wireStory/thailands-supreme-court-suspends-25-senators-alleged-vote-139214072"
 ]
 }
 ]
