@@ -575,5 +575,30 @@
 "sources": [
 "https://www.gmanetwork.com/news/topstories/nation/1013585/tito-sotto-sworn-in-as-16th-philippine-vice-president/story/"
 ]
+},
+{
+"iso3": "SRB",
+"date": "2026-12-27",
+"change": "总统选举首轮，学生运动支持的萨伊契奇胜出（初步计票得票84.82%）。",
+"sources": [
+"https://www.srbija.gov.rs/vest/en/292596/preliminary-presidential-election-results-announced.php"
+]
+},
+{
+"iso3": "LBY",
+"date": "2026-12-28",
+"change": "东部武装总司令哈利法·哈夫塔尔由其子萨达姆接任，萨达姆宣誓就职；利比亚仍东西分治。",
+"sources": [
+"https://www.newarab.com/news/new-commander-chief-eastern-libyas-army-sworn"
+]
+},
+{
+"iso3": "THA",
+"date": "2026-12-28",
+"change": "最高法院受理参议院选举舞弊案，暂停25名参议员职权，直至作出判决。",
+"sources": [
+"https://www.aljazeera.com/news/2026/12/28/thailands-supreme-court-suspends-25-senators-in-alleged-vote-rigging-case",
+"https://abcnews.com/International/wireStory/thailands-supreme-court-suspends-25-senators-alleged-vote-139214072"
+]
 }
 ]
